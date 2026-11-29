@@ -1,0 +1,219 @@
+import java.awt.*;
+import java.awt.event.*;
+import java.util.ArrayList;
+import java.util.Random; /*colocar os tubos no mapa  */
+import javax.swing.*; /*É da biblioteca do jpanel  */
+
+public class FlappyBird extends JPanel implements ActionListener, KeyListener { /* a classe flappybird está herdadndo o  JPanel - todads as funcionalidades vai poder usar na classe  */
+
+    int larguraborda = 360;
+    int alturaborda = 640;
+
+
+//image
+
+Image birdImage;
+Image backgroundImage;
+Image bottompiPeImage;
+Image topPipeImage;
+
+
+
+int birdX = larguraborda / 8;
+int birdY = alturaborda / 2;
+int birdWidth = 34; //largura do passaro
+int birdHeight = 24; //altura do passaro
+
+class Bird {
+    int x = birdX;
+    int y = birdY;
+    int width = birdWidth;
+    int height = birdHeight;
+    Image img;
+
+
+    Bird (Image img){
+
+        this.img = img;
+    }
+
+}
+
+//tubos
+int pipeX = larguraborda; //o tubo nasce na direita, fora da tela
+int pipeY = 0;
+int pipeWidth = 64; //largura do tubo
+int pipeHeight = 512; //altura do tubo
+
+class Pipe {
+    int x = pipeX;
+    int y = pipeY;
+    int width = pipeWidth;
+    int height = pipeHeight;
+    Image img;
+    boolean passed = false; //se o passaro ja passou pelo tubo
+
+    Pipe (Image img){
+
+        this.img = img;
+    }
+}
+
+//logica do jogo
+    Bird bird;
+    int velocityX = -4; //velocidade dos tubos indo para a esquerda
+    int velocityY = 0; //velocidade do passaro subindo/descendo
+    int gravity = 1; //gravidade puxando o passaro para baixo
+
+    ArrayList<Pipe> pipes;
+    Random random = new Random();
+
+    Timer gameLoop; //atualiza o jogo 60 vezes por segundo
+    Timer placePipesTimer; //cria tubos novos a cada 1,5 segundos
+
+    boolean gameOver = false;
+    double score = 0;
+
+
+    FlappyBird(){
+
+        setPreferredSize(new Dimension(larguraborda, alturaborda));
+        setFocusable(true); //o painel precisa de foco para receber as teclas
+        addKeyListener(this);
+
+        backgroundImage = new ImageIcon(getClass().getResource("/flappybirdbg.png")).getImage();
+         birdImage = new ImageIcon(getClass().getResource("/flappybird.png")).getImage();
+          topPipeImage = new ImageIcon(getClass().getResource("/toppipe.png")).getImage();
+           bottompiPeImage = new ImageIcon(getClass().getResource("/bottompipe.png")).getImage();
+
+bird = new Bird(birdImage);
+pipes = new ArrayList<Pipe>();
+
+//timer que coloca os tubos
+placePipesTimer = new Timer(1500, new ActionListener() {
+    @Override
+    public void actionPerformed(ActionEvent e) {
+        placePipes();
+    }
+});
+placePipesTimer.start();
+
+//game loop: 1000/60 = 16 milissegundos = 60 quadros por segundo
+gameLoop = new Timer(1000/60, this);
+gameLoop.start();
+    }
+
+    public void placePipes(){
+
+        //sorteia a altura do tubo de cima (de -128 ate -384)
+        int randomPipeY = (int) (pipeY - pipeHeight/4 - Math.random()*(pipeHeight/2));
+        int openingSpace = alturaborda/4; //espaco entre o tubo de cima e o de baixo
+
+        Pipe topPipe = new Pipe(topPipeImage);
+        topPipe.y = randomPipeY;
+        pipes.add(topPipe);
+
+        Pipe bottomPipe = new Pipe(bottompiPeImage);
+        bottomPipe.y = topPipe.y + pipeHeight + openingSpace;
+        pipes.add(bottomPipe);
+    }
+
+    public void paintComponent (Graphics g){ /* o g é o pincel que vai desenhar na tela */
+        super.paintComponent(g); /* vai redesenhando o codigo */
+         draw (g); //desenhe = draw
+
+}
+
+    public void draw (Graphics g){
+
+
+g.drawImage(backgroundImage, 0, 0, larguraborda, alturaborda, null);
+
+//desenha o passaro usando a posicao dele (bird.x e bird.y mudam durante o jogo)
+g.drawImage(bird.img, bird.x, bird.y, bird.width, bird.height, null);
+
+//desenha os tubos
+for (int i = 0; i < pipes.size(); i++) {
+    Pipe pipe = pipes.get(i);
+    g.drawImage(pipe.img, pipe.x, pipe.y, pipe.width, pipe.height, null);
+}
+
+//pontuacao
+g.setColor(Color.white);
+g.setFont(new Font("Arial", Font.PLAIN, 32));
+if (gameOver) {
+    g.drawString("Game Over: " + (int) score, 10, 35);
+}
+else {
+    g.drawString(String.valueOf((int) score), 10, 35);
+}
+    }
+
+    public void move(){
+        //passaro
+        velocityY += gravity;
+        bird.y += velocityY;
+        bird.y = Math.max(bird.y, 0); //nao deixa o passaro sair por cima da tela
+
+        //tubos
+        for (int i = 0; i < pipes.size(); i++) {
+            Pipe pipe = pipes.get(i);
+            pipe.x += velocityX;
+
+            if (!pipe.passed && bird.x > pipe.x + pipe.width) {
+                pipe.passed = true;
+                score += 0.5; //0.5 porque sao 2 tubos (cima e baixo) = 1 ponto
+            }
+
+            if (collision(bird, pipe)) {
+                gameOver = true;
+            }
+        }
+
+        if (bird.y > alturaborda) { //caiu no chao
+            gameOver = true;
+        }
+    }
+
+    //verifica se o passaro encostou no tubo
+    public boolean collision(Bird a, Pipe b){
+        return a.x < b.x + b.width &&
+               a.x + a.width > b.x &&
+               a.y < b.y + b.height &&
+               a.y + a.height > b.y;
+    }
+
+    @Override
+    public void actionPerformed(ActionEvent e) { //roda a cada quadro do gameLoop
+        move();
+        repaint(); //chama o paintComponent de novo
+        if (gameOver) {
+            placePipesTimer.stop();
+            gameLoop.stop();
+        }
+    }
+
+    @Override
+    public void keyPressed(KeyEvent e) {
+        if (e.getKeyCode() == KeyEvent.VK_SPACE) {
+            velocityY = -9; //pulo
+
+            if (gameOver) {
+                //reinicia o jogo
+                bird.y = birdY;
+                velocityY = 0;
+                pipes.clear();
+                score = 0;
+                gameOver = false;
+                gameLoop.start();
+                placePipesTimer.start();
+            }
+        }
+    }
+
+    @Override
+    public void keyTyped(KeyEvent e) {}
+
+    @Override
+    public void keyReleased(KeyEvent e) {}
+}

@@ -1,0 +1,25 @@
+import javax.swing.*;
+
+public class App {
+    public static void main(String[] args) throws Exception {
+     
+        int larguraborda = 360;
+        int alturaborda = 640;
+
+           JFrame janela = new JFrame("flappy bird");   // cria a janela, chama ela de "janela" e põe "flappy bird" no título
+        janela.setSize(larguraborda, alturaborda);   // define o tamanho da janela usando as duas variáveis lá de cima
+        janela.setLocationRelativeTo(null);          // centraliza a janela no meio da tela (null = relativo ao monitor)
+        janela.setResizable(false);                  // impede o usuário de esticar ou diminuir a janela
+        janela.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);  // ao clicar no X, fecha o programa de verdade
+       
+  
+  FlappyBird flappybird = new FlappyBird();
+   janela.add(flappybird);
+   janela.pack();
+   flappybird.requestFocus(); // da foco ao jogo para a tecla espaco funcionar
+    janela.setVisible(true);    // mostra a janela na tela (sempre por último, depois de configurar tudo)
+
+    }
+
+
+}
